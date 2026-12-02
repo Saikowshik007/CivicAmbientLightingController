@@ -83,7 +83,7 @@ function renderDevices(){
  for(const [address,b] of deviceButtons)if(!present.has(address)){b.remove();deviceButtons.delete(address);}
 }
 function devicesDialog(){$('devices-dialog').showModal();renderConnection();renderDevices();}
-$('connect').onclick=devicesDialog;$('device-nav').onclick=devicesDialog;$('scan').onclick=()=>send({type:'scan'});$('disconnect').onclick=()=>send({type:'disconnect'});
+$('connect').onclick=devicesDialog;$('scan').onclick=()=>send({type:'scan'});$('disconnect').onclick=()=>send({type:'disconnect'});
 $('reconnect').onclick=()=>send({type:'reconnect'});$('forget').onclick=()=>send({type:'forget'});
 $('devices-dialog').addEventListener('close',()=>send({type:'stopScan'}));
 $('details').onclick=()=>{$('details-dialog').showModal();renderConnection();};
