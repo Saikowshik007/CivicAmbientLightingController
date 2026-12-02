@@ -24,6 +24,8 @@ No RPM, drive-mode, gear, OBD, OEM-service discovery, network transfer, telemetr
 5. Once the service check and notification setup succeed, the app saves that controller address/name locally and enables auto-connect. Reopening the app reconnects to the saved controller. Startup and unexpected drops get up to four paced attempts; enabling Bluetooth or returning to the app starts a fresh attempt window. **Reconnect** retries manually; **Disconnect & pause auto-connect** stays paused across launches until Reconnect; **Forget** removes the saved controller.
 6. Confirm the actual zone wiring and physical changes. BLE write submission is not controller acknowledgement; the app does not claim authoritative device state readback.
 
+The top connection button hides after a successful connection and returns on disconnect. **Connection details → Manage controller** remains available for disconnecting or forgetting the kit.
+
 The landscape UI has a full-width cabin stage and bottom control dock, with separate Color, Effects, and Looks panels.
 
 Connect sends only the original protocol's initialization/status requests. It does not automatically apply saved colors or power settings. Disconnect/reconnect discards pending writes. Changing another control replaces pending configuration commands with the newest complete look. Writes are paced 160 ms apart; transport failures clear the queue and reconnect to the remembered controller while the app is resumed. Reconnect never replays pending lighting settings or automatically powers the lights on. No state is replayed to a different device.
@@ -37,7 +39,7 @@ Open this repository in Android Studio (JDK 17+, SDK 35), or run:
 .\gradlew.bat bundleRelease
 ```
 
-The Gradle release bundle is unsigned until you configure your own signing. No signing key or password is included. The app retains package `dev.civic.signalcheck`, version code **8**, version **0.3.0**, so a correctly signed Play release can update the earlier diagnostic app. Its new display name is **Civic Ambient**. Installing the standalone development APK over a Play-signed install can fail because the signing keys differ; use the Play internal track for that upgrade.
+The Gradle release bundle is unsigned until you configure your own signing. No signing key or password is included. The app retains package `dev.civic.signalcheck`, version code **9**, version **0.3.1**, so a correctly signed Play release can update the earlier diagnostic app. Its new display name is **Civic Ambient**. Installing the standalone development APK over a Play-signed install can fail because the signing keys differ; use the Play internal track for that upgrade.
 
 `tools/build-local.py` is an alternative Windows build using unpacked official Android SDK packages, a JDK, and optional bundletool. Run `python tools/build-local.py --help`. It writes artifacts to `dist/` by default; scratch files and generated development keys must remain outside version control. It uses the development keystore alias `diagnostic` and development password `android` when signing locally. This is not a production secret-management scheme.
 

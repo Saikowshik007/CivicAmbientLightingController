@@ -51,13 +51,14 @@ function render(){
  drawWheel();scene?.update(state);renderConnection();renderLooks();
 }
 function renderConnection(){
+ $('connect').hidden=!!connection.ready;
  $('connect').classList.toggle('connected',!!connection.ready);$('connect').querySelector('span').textContent=connection.ready?'Controller connected':connection.connecting?(connection.savedName?'Reconnecting…':'Connecting…'):connection.savedName?'Reconnect controller':'Connect controller';
  $('transport-status').textContent=connection.status;
  $('command-state').textContent=connection.ready?'Connected. Changes are sent when you use a control.':'Settings are local until a controller is connected.';
  $('scan-status').textContent=connection.scanning?'Scanning for 10 seconds…':connection.status;
  $('remembered-controller').hidden=!connection.savedName;$('saved-controller-name').textContent=connection.savedName||'';$('saved-controller-status').textContent=connection.autoReconnect?'Auto-connect is on · reconnects when this app opens.':'Auto-connect paused · tap Reconnect to enable.';$('reconnect').disabled=!!connection.ready||!!connection.connecting;
  $('scan').disabled=!!connection.scanning;$('disconnect').disabled=!connection.ready&&!connection.device;
- $('details-text').textContent=`${native?'Civic Ambient 0.3.0':'Browser preview'}\n${connection.status}\nDevice: ${connection.device||'None'}\nCommands submitted: ${connection.submitted||0}\nLast write: ${connection.lastWrite||'None'}\nLast notification: ${connection.lastNotification||'None'}\n\nService: FFC0 · Write: FFC1 · Notify: FFC2`;
+ $('details-text').textContent=`${native?'Civic Ambient 0.3.1':'Browser preview'}\n${connection.status}\nDevice: ${connection.device||'None'}\nCommands submitted: ${connection.submitted||0}\nLast write: ${connection.lastWrite||'None'}\nLast notification: ${connection.lastNotification||'None'}\n\nService: FFC0 · Write: FFC1 · Notify: FFC2`;
 }
 for(const color of palettes){const b=document.createElement('button');b.className='swatch';b.dataset.color=String(color);b.style.background=hex(color);b.setAttribute('aria-label','Set color '+hex(color));b.onclick=()=>{setColor(color);commit();};$('palette').append(b);}
 for(const [name,value] of rgbEffects){const b=document.createElement('button');b.dataset.effect=String(value);b.textContent=name;b.onclick=()=>{state.flow=false;if(state.linked||zone===0)state.modeA=value;if(state.linked||zone===1)state.modeB=value;render();commit();};$('rgb-effects').append(b);}
@@ -86,6 +87,7 @@ function devicesDialog(){$('devices-dialog').showModal();renderConnection();rend
 $('connect').onclick=devicesDialog;$('scan').onclick=()=>send({type:'scan'});$('disconnect').onclick=()=>send({type:'disconnect'});
 $('reconnect').onclick=()=>send({type:'reconnect'});$('forget').onclick=()=>send({type:'forget'});
 $('devices-dialog').addEventListener('close',()=>send({type:'stopScan'}));
+$('manage-controller').onclick=()=>{$('details-dialog').close();devicesDialog();};
 $('details').onclick=()=>{$('details-dialog').showModal();renderConnection();};
 document.querySelectorAll('.close-dialog').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 function rgbToHsv(color){const r=(color>>16)/255,g=((color>>8)&255)/255,b=(color&255)/255,max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;let h=0;if(d){if(max===r)h=((g-b)/d)%6;else if(max===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;}return [(h+360)%360,max===0?0:d/max,max];}
