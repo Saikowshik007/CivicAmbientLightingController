@@ -27,7 +27,7 @@ No RPM, drive-mode, gear, OBD, OEM-service discovery, network transfer, telemetr
 
 The left-rail connection button hides after a successful connection and returns on disconnect. **Connection details → Manage controller** remains available for disconnecting or forgetting the kit.
 
-The branding header has been removed. The landscape UI has a full-width cabin stage and bottom control dock, with separate Color, Effects, and Looks panels.
+The branding header has been removed. The landscape UI has a full-width cabin stage and bottom control dock, with Color, Effects, Looks, and Welcome selected exclusively from the left rail. Power is also on the rail; the bottom dock only contains settings and Apply.
 
 Connect sends only the original protocol's initialization/status requests. It does not automatically apply saved colors or power settings. Disconnect/reconnect discards pending writes. Changing another control replaces pending configuration commands with the newest complete look. Writes are paced 160 ms apart; transport failures clear the queue and reconnect to the remembered controller while the app is resumed. Reconnect never replays pending lighting settings or automatically powers the lights on. No state is replayed to a different device.
 
@@ -46,7 +46,7 @@ Open this repository in Android Studio (JDK 17+, SDK 35), or run:
 .\gradlew.bat bundleRelease
 ```
 
-The Gradle release bundle is unsigned until you configure your own signing. No signing key or password is included. The app retains package `dev.civic.signalcheck`, version code **11**, version **0.4.0**, so a correctly signed Play release can update the earlier diagnostic app. Its new display name is **Civic Ambient**. Installing the standalone development APK over a Play-signed install can fail because the signing keys differ; use the Play internal track for that upgrade.
+The Gradle release bundle is unsigned until you configure your own signing. No signing key or password is included. The app retains package `dev.civic.signalcheck`, version code **12**, version **0.4.1**, so a correctly signed Play release can update the earlier diagnostic app. Its new display name is **Civic Ambient**. Installing the standalone development APK over a Play-signed install can fail because the signing keys differ; use the Play internal track for that upgrade.
 
 `tools/build-local.py` is an alternative Windows build using unpacked official Android SDK packages, a JDK, and optional bundletool. Run `python tools/build-local.py --help`. It writes artifacts to `dist/` by default; scratch files and generated development keys must remain outside version control. It uses the development keystore alias `diagnostic` and development password `android` when signing locally. This is not a production secret-management scheme.
 
@@ -67,3 +67,5 @@ Protocol details and provenance are in `docs/Bluetooth-protocol.txt`. The protoc
 Third-party renderer: Three.js **0.170.0**, bundled locally under the MIT license at `app/src/main/assets/vendor/THREE-LICENSE.txt`. The Gradle wrapper is from Gradle **8.9**. The matching GLTF loader, geometry utilities, and studio environment are bundled under that same MIT license. There are no runtime CDNs.
 
 Civic mesh: [Honda Civic 2022 (Free Download)](https://sketchfab.com/3d-models/honda-civic-2022-free-download-d5ca29a5d2f341b691118ffb5560b19b) by [Ricy / ngon_3d](https://sketchfab.com/ngon_3d), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Attribution and modifications are listed in `app/src/main/assets/models/CIVIC-LICENSE.txt` and in Connection details. `tools/prepare-civic-model.py` reproduces the material conversion from the creator’s downloaded GLB. The model includes embedded textures; asset reads remain local to the bundled WebView origin.
+
+Color and Welcome share a popup picker with a wheel, quick colors, exact RGB hex entry, and Cancel/Use color actions. Welcome color remains independent and is sent with Apply welcome settings.

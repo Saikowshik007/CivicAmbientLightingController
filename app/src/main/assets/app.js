@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 const native=typeof window.Native?.postMessage==='function';
 const defaults={colorA:0x28d9e8,colorB:0xa36cff,brightnessA:45,brightnessB:45,modeA:0,modeB:0,speed:3,flowMode:4,variant:0,flowSpeed:3,direction:0,power:true,linked:true,flow:false};
 let welcome={enabled:false,mode:1,color:0x28d9e8};
-let state={...defaults},connection={ready:false,status:native?'Not connected':'Browser preview • Bluetooth is available in the Android app',devices:[],submitted:0},presets=[],looks=[],zone=0,page='color',scene=null,locationFocus='all',inputAction=null,toastTimer;
+let state={...defaults},connection={ready:false,status:native?'Not connected':'Browser preview • Bluetooth is available in the Android app',devices:[],submitted:0},presets=[],looks=[],zone=0,page='color',scene=null,locationFocus='all',inputAction=null,toastTimer,pickerTarget='color',pickerColor=0x28d9e8;
 const clone=value=>JSON.parse(JSON.stringify(value));
 const hex=value=>'#'+value.toString(16).padStart(6,'0').toUpperCase();
 const palettes=[0x28d9e8,0x3978ff,0x9b65ff,0xf369c5,0xff506c,0xff973b,0xf5df7b,0xd3eddf,0xe9ecff];
@@ -44,7 +44,7 @@ function render(){
  $('hex-value').textContent=state.linked&&state.colorA!==state.colorB?'TWO-TONE':hex(currentColor());$('color-chip').style.background=hex(currentColor());
  $('brightness').value=currentLevel();$('brightness-label').innerHTML=currentLevel()+'<span>%</span>';
  for(const [id,color,level] of [['a',state.colorA,state.brightnessA],['b',state.colorB,state.brightnessB]]){$('zone-dot-'+id).style.background=hex(color);$('zone-dot-'+id).style.boxShadow=`0 0 18px ${hex(color)}80`;$('zone-dot-'+id).style.opacity=state.power?'1':'.2';$('zone-level-'+id).textContent=state.power?level+'%':'Off';}
- document.querySelectorAll('[data-color]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.color)===currentColor()));
+ document.querySelectorAll('[data-color]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.color)===pickerColor));
  document.querySelectorAll('[data-effect]').forEach(b=>b.classList.toggle('active',!state.flow&&Number(b.dataset.effect)===(zone===0?state.modeA:state.modeB)&&(!state.linked||state.modeA===state.modeB)));
  $('flow-mode').value=state.flow?String(state.flowMode):'';
  $('variant').replaceChildren();for(let i=0;i<(state.flowMode===10?2:6);i++){const option=new Option(String(i+1),String(i));$('variant').add(option);}$('variant').value=String(state.variant);$('variant').disabled=!state.flow;$('direction').value=String(state.direction);$('direction').disabled=!state.flow;
@@ -61,9 +61,9 @@ function renderConnection(){
  $('scan-status').textContent=connection.scanning?'Scanning for 10 seconds…':connection.status;
  $('remembered-controller').hidden=!connection.savedName;$('saved-controller-name').textContent=connection.savedName||'';$('saved-controller-status').textContent=connection.autoReconnect?'Auto-connect is on · reconnects when this app opens.':'Auto-connect paused · tap Reconnect to enable.';$('reconnect').disabled=!!connection.ready||!!connection.connecting;
  $('scan').disabled=!!connection.scanning;$('disconnect').disabled=!connection.ready&&!connection.device;
- $('details-text').textContent=`${native?'Civic Ambient 0.4.0':'Browser preview'}\n${connection.status}\nDevice: ${connection.device||'None'}\nCommands submitted: ${connection.submitted||0}\nLast write: ${connection.lastWrite||'None'}\nLast notification: ${connection.lastNotification||'None'}\n\nService: FFC0 · Write: FFC1 · Notify: FFC2`;
+ $('details-text').textContent=`${native?'Civic Ambient 0.4.1':'Browser preview'}\n${connection.status}\nDevice: ${connection.device||'None'}\nCommands submitted: ${connection.submitted||0}\nLast write: ${connection.lastWrite||'None'}\nLast notification: ${connection.lastNotification||'None'}\n\nService: FFC0 · Write: FFC1 · Notify: FFC2`;
 }
-for(const color of palettes){const b=document.createElement('button');b.className='swatch';b.dataset.color=String(color);b.style.background=hex(color);b.setAttribute('aria-label','Set color '+hex(color));b.onclick=()=>{setColor(color);commit();};$('palette').append(b);}
+for(const color of palettes){const b=document.createElement('button');b.type='button';b.className='swatch';b.dataset.color=String(color);b.style.background=hex(color);b.setAttribute('aria-label','Set color '+hex(color));b.onclick=()=>{pickerColor=color;renderPicker();};$('palette').append(b);}
 for(const [name,value] of rgbEffects){const b=document.createElement('button');b.dataset.effect=String(value);b.textContent=name;b.onclick=()=>{state.flow=false;if(state.linked||zone===0)state.modeA=value;if(state.linked||zone===1)state.modeB=value;render();commit();};$('rgb-effects').append(b);}
 $('brightness').oninput=()=>{const level=Number($('brightness').value);if(state.linked||zone===0)state.brightnessA=level;if(state.linked||zone===1)state.brightnessB=level;render();};$('brightness').onchange=commit;
 $('speed').oninput=()=>{if(state.flow)state.flowSpeed=Number($('speed').value);else state.speed=Number($('speed').value);$('speed-label').textContent=$('speed').value;};$('speed').onchange=commit;
@@ -71,14 +71,22 @@ $('flow-mode').onchange=()=>{if(!$('flow-mode').value)return;state.flow=true;sta
 $('variant').onchange=()=>{state.variant=Number($('variant').value);commit();};$('direction').onchange=()=>{state.direction=Number($('direction').value);commit();};
 $('power').onclick=()=>{state.power=!state.power;render();send({type:'power',on:state.power});};$('apply').onclick=()=>{if(page==='welcome')send({type:'welcome',settings:clone(welcome)});else commit();};
 function showInput(title,label,value,action){$('input-title').textContent=title;$('input-label').textContent=label;$('input-value').value=value;$('input-error').textContent='';inputAction=action;$('input-dialog').showModal();}
-$('hex-edit').onclick=()=>showInput('Your exact color','RGB hex color, for example #28D9E8',hex(currentColor()),value=>{if(!/^#?[0-9a-f]{6}$/i.test(value))return 'Enter a six-digit RGB hex color.';setColor(parseInt(value.replace('#',''),16));commit();});
+function renderPicker(){
+ $('picker-hex').value=hex(pickerColor);$('picker-preview').style.background=hex(pickerColor);$('picker-error').textContent='';
+ document.querySelectorAll('[data-color]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.color)===pickerColor));drawWheel();
+}
+function openColorPicker(target){pickerTarget=target;pickerColor=target==='welcome'?welcome.color:currentColor();$('color-title').textContent=target==='welcome'?'Welcome color':'Light color';renderPicker();$('color-dialog').showModal();}
+$('hex-edit').onclick=()=>openColorPicker('color');
+$('color-cancel').onclick=()=>$('color-dialog').close();
+$('picker-hex').oninput=()=>{const value=$('picker-hex').value.trim();if(/^#?[0-9a-f]{6}$/i.test(value)){pickerColor=parseInt(value.replace('#',''),16);$('picker-preview').style.background=hex(pickerColor);drawWheel();}};
+$('color-form').onsubmit=e=>{e.preventDefault();const value=$('picker-hex').value.trim();if(!/^#?[0-9a-f]{6}$/i.test(value)){$('picker-error').textContent='Enter a six-digit RGB hex color.';return;}pickerColor=parseInt(value.replace('#',''),16);if(pickerTarget==='welcome'){welcome.color=pickerColor;renderWelcome();}else{setColor(pickerColor);commit();}$('color-dialog').close();};
 function renderWelcome(){
  document.querySelectorAll('[data-welcome-enabled]').forEach(button=>{const selected=(button.dataset.welcomeEnabled==='true')===welcome.enabled;button.classList.toggle('active',selected);button.setAttribute('aria-pressed',String(selected));});
  $('welcome-mode').value=String(welcome.mode);$('welcome-hex').textContent=hex(welcome.color);$('welcome-color-chip').style.background=hex(welcome.color);
 }
 document.querySelectorAll('[data-welcome-enabled]').forEach(button=>button.onclick=()=>{welcome.enabled=button.dataset.welcomeEnabled==='true';renderWelcome();});
 $('welcome-mode').onchange=()=>{welcome.mode=Number($('welcome-mode').value);};
-$('welcome-color-edit').onclick=()=>showInput('Welcome color','RGB hex color for the welcome animation',hex(welcome.color),value=>{if(!/^#?[0-9a-f]{6}$/i.test(value))return 'Enter a six-digit RGB hex color.';welcome.color=parseInt(value.replace('#',''),16);renderWelcome();});
+$('welcome-color-edit').onclick=()=>openColorPicker('welcome');
 $('welcome-copy-color').onclick=()=>{welcome.color=state.colorA;renderWelcome();};
 $('save-look').onclick=()=>showInput('Save this atmosphere','Name your look','',value=>{if(!value||value.length>32)return 'Use a name between 1 and 32 characters.';send({type:'savePreset',name:value,state:clone(state)});});
 $('input-form').onsubmit=e=>{e.preventDefault();const error=inputAction?.($('input-value').value.trim());if(error){$('input-error').textContent=error;return;}$('input-dialog').close();};
@@ -103,10 +111,10 @@ $('details').onclick=()=>{$('details-dialog').showModal();renderConnection();};
 document.querySelectorAll('.close-dialog').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 function rgbToHsv(color){const r=(color>>16)/255,g=((color>>8)&255)/255,b=(color&255)/255,max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;let h=0;if(d){if(max===r)h=((g-b)/d)%6;else if(max===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;}return [(h+360)%360,max===0?0:d/max,max];}
 function hsvColor(h,s){const c=s,x=c*(1-Math.abs((h/60)%2-1)),m=1-c;let [r,g,b]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return (Math.round((r+m)*255)<<16)|(Math.round((g+m)*255)<<8)|Math.round((b+m)*255);}
-function drawWheel(){const canvas=$('color-wheel'),ctx=canvas.getContext('2d'),size=canvas.width,c=size/2,r=c-12;ctx.clearRect(0,0,size,size);for(let h=0;h<360;h++){ctx.beginPath();ctx.moveTo(c,c);ctx.arc(c,c,r,(h-1)*Math.PI/180,(h+1)*Math.PI/180);ctx.closePath();ctx.fillStyle=`hsl(${h} 100% 50%)`;ctx.fill();}const gradient=ctx.createRadialGradient(c,c,0,c,c,r);gradient.addColorStop(0,'#fff');gradient.addColorStop(1,'#ffffff00');ctx.fillStyle=gradient;ctx.beginPath();ctx.arc(c,c,r,0,Math.PI*2);ctx.fill();const [h,s]=rgbToHsv(currentColor()),x=c+Math.cos(h*Math.PI/180)*s*r,y=c+Math.sin(h*Math.PI/180)*s*r;ctx.shadowColor='#0008';ctx.shadowBlur=5;ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;}
+function drawWheel(){const canvas=$('color-wheel'),ctx=canvas.getContext('2d'),size=canvas.width,c=size/2,r=c-12;ctx.clearRect(0,0,size,size);for(let h=0;h<360;h++){ctx.beginPath();ctx.moveTo(c,c);ctx.arc(c,c,r,(h-1)*Math.PI/180,(h+1)*Math.PI/180);ctx.closePath();ctx.fillStyle=`hsl(${h} 100% 50%)`;ctx.fill();}const gradient=ctx.createRadialGradient(c,c,0,c,c,r);gradient.addColorStop(0,'#fff');gradient.addColorStop(1,'#ffffff00');ctx.fillStyle=gradient;ctx.beginPath();ctx.arc(c,c,r,0,Math.PI*2);ctx.fill();const [h,s]=rgbToHsv(pickerColor),x=c+Math.cos(h*Math.PI/180)*s*r,y=c+Math.sin(h*Math.PI/180)*s*r;ctx.shadowColor='#0008';ctx.shadowBlur=5;ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;}
 let wheelDragging=false;
-function wheelPoint(e){const rect=$('color-wheel').getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width*320-160,y=(e.clientY-rect.top)/rect.height*320-160;setColor(hsvColor((Math.atan2(y,x)*180/Math.PI+360)%360,Math.min(1,Math.hypot(x,y)/148)));}
-$('color-wheel').onpointerdown=e=>{wheelDragging=true;$('color-wheel').setPointerCapture(e.pointerId);wheelPoint(e);};$('color-wheel').onpointermove=e=>{if(wheelDragging)wheelPoint(e);};$('color-wheel').onpointerup=()=>{if(wheelDragging){wheelDragging=false;commit();}};$('color-wheel').onpointercancel=()=>{wheelDragging=false;};
+function wheelPoint(e){const rect=$('color-wheel').getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width*320-160,y=(e.clientY-rect.top)/rect.height*320-160;pickerColor=hsvColor((Math.atan2(y,x)*180/Math.PI+360)%360,Math.min(1,Math.hypot(x,y)/148));renderPicker();}
+$('color-wheel').onpointerdown=e=>{wheelDragging=true;$('color-wheel').setPointerCapture(e.pointerId);wheelPoint(e);};$('color-wheel').onpointermove=e=>{if(wheelDragging)wheelPoint(e);};$('color-wheel').onpointerup=()=>{if(wheelDragging){wheelDragging=false;}};$('color-wheel').onpointercancel=()=>{wheelDragging=false;};
 $('view-cabin').onclick=()=>{scene?.setView('perspective');$('view-cabin').classList.add('selected');$('view-plan').classList.remove('selected');$('view-car').classList.remove('selected');};
 $('view-plan').onclick=()=>{scene?.setView('plan');$('view-plan').classList.add('selected');$('view-cabin').classList.remove('selected');$('view-car').classList.remove('selected');};$('reset-view').onclick=()=>scene?.reset();
 $('view-car').onclick=()=>{scene?.setView('exterior');$('view-car').classList.add('selected');$('view-cabin').classList.remove('selected');$('view-plan').classList.remove('selected');};
