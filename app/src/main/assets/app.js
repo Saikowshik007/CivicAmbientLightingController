@@ -52,13 +52,14 @@ function render(){
 }
 function renderConnection(){
  $('connect').hidden=!!connection.ready;
- $('connect').classList.toggle('connected',!!connection.ready);$('connect').querySelector('span').textContent=connection.ready?'Controller connected':connection.connecting?(connection.savedName?'Reconnecting…':'Connecting…'):connection.savedName?'Reconnect controller':'Connect controller';
+ const connectionLabel=connection.ready?'Controller connected':connection.connecting?(connection.savedName?'Reconnecting controller':'Connecting controller'):connection.savedName?'Reconnect controller':'Connect controller';
+ $('connect').setAttribute('aria-label',connectionLabel);$('connect').querySelector('span').textContent=connection.connecting?'Connecting':connection.savedName?'Reconnect':'Connect';
  $('transport-status').textContent=connection.status;
  $('command-state').textContent=connection.ready?'Connected. Changes are sent when you use a control.':'Settings are local until a controller is connected.';
  $('scan-status').textContent=connection.scanning?'Scanning for 10 seconds…':connection.status;
  $('remembered-controller').hidden=!connection.savedName;$('saved-controller-name').textContent=connection.savedName||'';$('saved-controller-status').textContent=connection.autoReconnect?'Auto-connect is on · reconnects when this app opens.':'Auto-connect paused · tap Reconnect to enable.';$('reconnect').disabled=!!connection.ready||!!connection.connecting;
  $('scan').disabled=!!connection.scanning;$('disconnect').disabled=!connection.ready&&!connection.device;
- $('details-text').textContent=`${native?'Civic Ambient 0.3.1':'Browser preview'}\n${connection.status}\nDevice: ${connection.device||'None'}\nCommands submitted: ${connection.submitted||0}\nLast write: ${connection.lastWrite||'None'}\nLast notification: ${connection.lastNotification||'None'}\n\nService: FFC0 · Write: FFC1 · Notify: FFC2`;
+ $('details-text').textContent=`${native?'Civic Ambient 0.3.2':'Browser preview'}\n${connection.status}\nDevice: ${connection.device||'None'}\nCommands submitted: ${connection.submitted||0}\nLast write: ${connection.lastWrite||'None'}\nLast notification: ${connection.lastNotification||'None'}\n\nService: FFC0 · Write: FFC1 · Notify: FFC2`;
 }
 for(const color of palettes){const b=document.createElement('button');b.className='swatch';b.dataset.color=String(color);b.style.background=hex(color);b.setAttribute('aria-label','Set color '+hex(color));b.onclick=()=>{setColor(color);commit();};$('palette').append(b);}
 for(const [name,value] of rgbEffects){const b=document.createElement('button');b.dataset.effect=String(value);b.textContent=name;b.onclick=()=>{state.flow=false;if(state.linked||zone===0)state.modeA=value;if(state.linked||zone===1)state.modeB=value;render();commit();};$('rgb-effects').append(b);}

@@ -29,3 +29,8 @@
 
 @media(min-width:761px){#panel-effects{grid-template-columns:2fr 1fr 1fr 1fr;gap:18px;align-items:center}#panel-effects>div{min-width:0;grid-column:auto;grid-row:auto}.fx-rgb .label-row,.fx-flow .label-row,.fx-speed .label-row{font-size:10px;margin-bottom:7px}.fx-speed .label-row strong{font-size:18px}.two-fields label{min-width:0}#panel-effects .two-fields{align-self:end;padding-bottom:5px}.control-title h2{font-size:18px}}
 @media(max-width:760px){#panel-effects>div{margin-bottom:18px}.fx-speed input{width:100%}}
+
+/* Keep the header space for the cabin; connection lives with the left navigation. */
+.rail-connect{border:1px solid #3a4151;background:#222637;color:#cfc4f6;min-height:62px;gap:5px;margin-top:10px}.rail-connect b{font-size:26px;font-weight:400;line-height:26px}.rail-connect>span{font-size:9px;line-height:13px;letter-spacing:0}
+@media(min-width:761px){main{padding-top:12px}}
+@media(max-width:760px){main{padding-top:12px}.rail-connect{width:48px;min-height:60px}.rail-connect>span{font-size:8px}}
