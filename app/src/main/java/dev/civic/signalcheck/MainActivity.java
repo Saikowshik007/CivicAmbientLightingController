@@ -56,6 +56,8 @@ public final class MainActivity extends Activity {
                 case "stopScan":controller.stopScan();break;
                 case "connect":controller.connect(action.getString("address"));break;
                 case "disconnect":controller.disconnect();break;
+                case "reconnect":controller.reconnectSaved();break;
+                case "forget":controller.forget();break;
                 case "apply":state=LightingState.parse(action.getJSONObject("state"));persist();toast(controller.apply(state)?"Look submitted to controller":"Look saved locally. Connect a controller to apply.");break;
                 case "power":state.power=action.getBoolean("on");persist();toast(controller.power(state.power)?"Power command submitted":"Power choice saved locally. Connect to apply.");break;
                 case "savePreset":savePreset(action);break;
@@ -77,13 +79,13 @@ public final class MainActivity extends Activity {
     private void sendInitial(){
         JSONObject initial=new JSONObject();JSONArray looks=new JSONArray();
         try{for(Map.Entry<String,LightingState> e:LightingState.builtIns().entrySet())looks.put(new JSONObject().put("name",e.getKey()).put("state",e.getValue().toJson()));
-            initial.put("state",state.toJson()).put("presets",presets).put("looks",looks).put("connection",controller.snapshot()).put("native",true).put("version","0.2.1");
+            initial.put("state",state.toJson()).put("presets",presets).put("looks",looks).put("connection",controller.snapshot()).put("native",true).put("version","0.3.0");
         }catch(JSONException ignored){}emit("initial",initial);
     }
     private void toast(String message){emit("message",message);}
     private void emit(String type,Object data){if(destroyed||web==null)return;String value=data instanceof JSONObject||data instanceof JSONArray?data.toString():JSONObject.quote(String.valueOf(data));web.evaluateJavascript("window.onNativeEvent && window.onNativeEvent("+JSONObject.quote(type)+","+value+")",null);}
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){super.onRequestPermissionsResult(code,names,results);if(code==1){if(scanWhenGranted&&controller.permitted())controller.scan();else toast("Nearby devices permission is needed to connect your lights");scanWhenGranted=false;}}
-    @Override protected void onPause(){controller.stopScan();web.onPause();super.onPause();}
-    @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
+    @Override protected void onPause(){controller.pause();web.onPause();super.onPause();}
+    @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();if(controller!=null)controller.resume();}
     @Override protected void onDestroy(){destroyed=true;main.removeCallbacksAndMessages(null);if(controller!=null)controller.close();if(web!=null){web.removeJavascriptInterface("Native");web.destroy();}super.onDestroy();}
 }

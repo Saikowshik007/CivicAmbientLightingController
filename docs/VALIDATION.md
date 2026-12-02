@@ -1,4 +1,12 @@
-# Validation — 0.2.1 / version code 7
+# Validation — 0.3.0 / version code 8
+
+## Landscape / connection revision
+
+- Replaced the landscape split view with a full-width scene above a horizontal Color / Effects / Looks dock. Portrait remains stacked.
+- Save the selected controller only after GATT service/characteristic validation and notification setup. No automatic lighting-state replay.
+- Reconnect on resumed launch and unexpected loss, up to four attempts with delays 0 / 3 / 7 / 15 seconds between attempts (each connection attempt has its own 20-second timeout). Bluetooth-on and a fresh activity resume restart the bounded window.
+- Cancel pending retries when paused, scanning manually, disconnecting, forgetting, or closing. Preserve an already-ready connection while paused. Manual disconnect persists the auto-connect pause.
+- 21 host checks cover retry eligibility, backoff exhaustion, suspension, cancellation, resume, and success reset. A connection must stay ready for 10 seconds before resetting the retry budget, so immediate handshake/write failures cannot create a tight retry loop. In-car persistence and reconnect timing remain to be verified on the kit.
 
 ## Cabin revision
 

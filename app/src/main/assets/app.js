@@ -11,7 +11,7 @@ function send(action){
  if(native){window.Native.postMessage(JSON.stringify(action));return;}
  if(action.type==='ready')return;
  if(action.type==='apply'){try{localStorage.setItem('ambient-preview-state',JSON.stringify(state));}catch{}toast('Preview updated • connect from the Android app to control lights');}
- else if(action.type==='scan'||action.type==='connect'){toast('Bluetooth is available in the Android head-unit app');}
+ else if(['scan','connect','reconnect','forget'].includes(action.type)){toast('Bluetooth is available in the Android head-unit app');}
  else if(action.type==='power')toast('Preview '+(state.power?'on':'off'));
  else if(action.type==='savePreset'){
   const old=presets.find(p=>p.name.toLowerCase()===action.name.toLowerCase());
@@ -51,12 +51,13 @@ function render(){
  drawWheel();scene?.update(state);renderConnection();renderLooks();
 }
 function renderConnection(){
- $('connect').classList.toggle('connected',!!connection.ready);$('connect').querySelector('span').textContent=connection.ready?'Controller connected':'Connect controller';
+ $('connect').classList.toggle('connected',!!connection.ready);$('connect').querySelector('span').textContent=connection.ready?'Controller connected':connection.connecting?(connection.savedName?'Reconnecting…':'Connecting…'):connection.savedName?'Reconnect controller':'Connect controller';
  $('transport-status').textContent=connection.status;
  $('command-state').textContent=connection.ready?'Connected. Changes are sent when you use a control.':'Settings are local until a controller is connected.';
  $('scan-status').textContent=connection.scanning?'Scanning for 10 seconds…':connection.status;
+ $('remembered-controller').hidden=!connection.savedName;$('saved-controller-name').textContent=connection.savedName||'';$('saved-controller-status').textContent=connection.autoReconnect?'Auto-connect is on · reconnects when this app opens.':'Auto-connect paused · tap Reconnect to enable.';$('reconnect').disabled=!!connection.ready||!!connection.connecting;
  $('scan').disabled=!!connection.scanning;$('disconnect').disabled=!connection.ready&&!connection.device;
- $('details-text').textContent=`${native?'Civic Ambient 0.2.1':'Browser preview'}\n${connection.status}\nDevice: ${connection.device||'None'}\nCommands submitted: ${connection.submitted||0}\nLast write: ${connection.lastWrite||'None'}\nLast notification: ${connection.lastNotification||'None'}\n\nService: FFC0 · Write: FFC1 · Notify: FFC2`;
+ $('details-text').textContent=`${native?'Civic Ambient 0.3.0':'Browser preview'}\n${connection.status}\nDevice: ${connection.device||'None'}\nCommands submitted: ${connection.submitted||0}\nLast write: ${connection.lastWrite||'None'}\nLast notification: ${connection.lastNotification||'None'}\n\nService: FFC0 · Write: FFC1 · Notify: FFC2`;
 }
 for(const color of palettes){const b=document.createElement('button');b.className='swatch';b.dataset.color=String(color);b.style.background=hex(color);b.setAttribute('aria-label','Set color '+hex(color));b.onclick=()=>{setColor(color);commit();};$('palette').append(b);}
 for(const [name,value] of rgbEffects){const b=document.createElement('button');b.dataset.effect=String(value);b.textContent=name;b.onclick=()=>{state.flow=false;if(state.linked||zone===0)state.modeA=value;if(state.linked||zone===1)state.modeB=value;render();commit();};$('rgb-effects').append(b);}
@@ -83,6 +84,7 @@ function renderDevices(){
 }
 function devicesDialog(){$('devices-dialog').showModal();renderConnection();renderDevices();}
 $('connect').onclick=devicesDialog;$('device-nav').onclick=devicesDialog;$('scan').onclick=()=>send({type:'scan'});$('disconnect').onclick=()=>send({type:'disconnect'});
+$('reconnect').onclick=()=>send({type:'reconnect'});$('forget').onclick=()=>send({type:'forget'});
 $('devices-dialog').addEventListener('close',()=>send({type:'stopScan'}));
 $('details').onclick=()=>{$('details-dialog').showModal();renderConnection();};
 document.querySelectorAll('.close-dialog').forEach(b=>b.onclick=()=>b.closest('dialog').close());
