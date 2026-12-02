@@ -17,6 +17,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private BleController controller;
     private LightingState state;
+    private WelcomeSettings welcome;
     private JSONArray presets;
     private android.content.SharedPreferences prefs;
     private boolean destroyed,scanWhenGranted;
@@ -26,6 +27,7 @@ public final class MainActivity extends Activity {
         prefs=getSharedPreferences("ambient-controller",MODE_PRIVATE);
         try{state=LightingState.fromJson(new JSONObject(prefs.getString("state","{}")));}catch(JSONException e){state=new LightingState();}
         try{presets=new JSONArray(prefs.getString("presets","[]"));}catch(JSONException e){presets=new JSONArray();}
+        try{welcome=WelcomeSettings.fromJson(new JSONObject(prefs.getString("welcome","{}")));}catch(JSONException e){welcome=new WelcomeSettings();}
         controller=new BleController(this,s->emit("connection",s));
         web=new WebView(this);web.setBackgroundColor(Color.rgb(10,12,17));setContentView(web);
         WebSettings settings=web.getSettings();settings.setJavaScriptEnabled(true);settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
@@ -60,6 +62,7 @@ public final class MainActivity extends Activity {
                 case "forget":controller.forget();break;
                 case "apply":state=LightingState.parse(action.getJSONObject("state"));persist();toast(controller.apply(state)?"Look submitted to controller":"Look saved locally. Connect a controller to apply.");break;
                 case "power":state.power=action.getBoolean("on");persist();toast(controller.power(state.power)?"Power command submitted":"Power choice saved locally. Connect to apply.");break;
+                case "welcome":welcome=WelcomeSettings.parse(action.getJSONObject("settings"));prefs.edit().putString("welcome",welcome.toJson().toString()).apply();toast(controller.welcome(welcome)?"Welcome settings submitted to controller":"Welcome settings saved locally. Connect, then tap Apply welcome settings.");break;
                 case "savePreset":savePreset(action);break;
                 case "deletePreset":deletePreset(action.getString("id"));break;
                 default:toast("Unknown action");
@@ -79,7 +82,7 @@ public final class MainActivity extends Activity {
     private void sendInitial(){
         JSONObject initial=new JSONObject();JSONArray looks=new JSONArray();
         try{for(Map.Entry<String,LightingState> e:LightingState.builtIns().entrySet())looks.put(new JSONObject().put("name",e.getKey()).put("state",e.getValue().toJson()));
-            initial.put("state",state.toJson()).put("presets",presets).put("looks",looks).put("connection",controller.snapshot()).put("native",true).put("version","0.3.2");
+            initial.put("state",state.toJson()).put("presets",presets).put("looks",looks).put("welcome",welcome.toJson()).put("connection",controller.snapshot()).put("native",true).put("version","0.4.0");
         }catch(JSONException ignored){}emit("initial",initial);
     }
     private void toast(String message){emit("message",message);}

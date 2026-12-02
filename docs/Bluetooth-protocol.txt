@@ -170,3 +170,21 @@ res/layout/fragment_rgb.xml, fragment_mode.xml + string resources: UI names.
 
 2027 model source: https://www.hondainfocenter.com/2027/Civic-Sedan/Feature-Guide/Feature-Highlights/
 S+ Shift source: https://hondanews.com/en-US/releases/release-62166a21f970e5815b4639c6270080bf-2027-honda-civic-advances-americas-best-selling-compact-car-with-new-sport-l-trim-and-available-s-shift-drive-mode
+
+
+Welcome configuration (added in 0.4.0)
+Source: archived MyApplication.sendLightSetting(1, on), setBleWelcomeMode(1..4),
+sendWelcomeColor(r,g,b), and ModeFragment welcome controls / string resources.
+Confirmed against both decompiled Java and DEX array stores/checksum arithmetic.
+18 [01 enabled]: welcome on/off (enabled 00/01).
+17 [11 mode 00 00 00]: welcome animation, mode 01..04.
+17 [12 R G B 00]: independent welcome RGB color.
+Mode labels in the original: Center control wings and return flow; Left door
+and return flow; Central control wing rings; Left door ring.
+Examples: enable FC 03 18 01 01 E2 FA; disable FC 03 18 01 00 E3 FA.
+Mode one FC 06 17 11 01 00 00 00 D0 FA.
+Red FC 06 17 12 FF 00 00 00 D1 FA.
+These are configuration writes, not an app-timed animation implementation.
+The actual trigger, firmware support, persistence across loss of power, and
+whether other kit inputs affect it must be verified on the installed controller.
+No app welcome configuration is sent on connection or by ordinary look changes.

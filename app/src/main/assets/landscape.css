@@ -34,3 +34,8 @@
 .rail-connect{border:1px solid #3a4151;background:#222637;color:#cfc4f6;min-height:62px;gap:5px;margin-top:10px}.rail-connect b{font-size:26px;font-weight:400;line-height:26px}.rail-connect>span{font-size:9px;line-height:13px;letter-spacing:0}
 @media(min-width:761px){main{padding-top:12px}}
 @media(max-width:760px){main{padding-top:12px}.rail-connect{width:48px;min-height:60px}.rail-connect>span{font-size:8px}}
+
+#welcome-mode{margin-top:8px}.welcome-animation>label{font-size:11px;color:#a5adbf}#welcome-color-chip{display:inline-block;width:18px;height:18px;border-radius:50%;background:#28d9e8;margin-right:9px;vertical-align:middle}#welcome-color-edit{min-height:40px;padding:8px 14px;font-size:11px}.welcome-color .text-button{margin-left:8px}.welcome-note{margin:0}.welcome-enable .subtle{margin:6px 0 0}
+@media(min-width:761px){#panel-welcome{display:grid;grid-template-columns:minmax(170px,1fr) minmax(200px,1.3fr) minmax(240px,1.4fr) minmax(130px,.8fr);gap:22px;align-items:center}#panel-welcome>div{min-width:0}#panel-welcome .label-row{font-size:11px;margin-bottom:6px}#panel-welcome .subtle{font-size:9px}.control-card .tabs{gap:22px}}
+@media(min-width:761px) and (max-width:1100px){#panel-welcome{grid-template-columns:165px 210px 1fr;gap:18px}.welcome-note{display:none}.welcome-color .text-button{font-size:9px;margin-left:0;padding-left:6px}}
+@media(max-width:760px){#panel-welcome>div{margin-bottom:20px}.welcome-note{margin-top:16px}}

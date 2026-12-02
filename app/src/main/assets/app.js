@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id);
 const native=typeof window.Native?.postMessage==='function';
 const defaults={colorA:0x28d9e8,colorB:0xa36cff,brightnessA:45,brightnessB:45,modeA:0,modeB:0,speed:3,flowMode:4,variant:0,flowSpeed:3,direction:0,power:true,linked:true,flow:false};
+let welcome={enabled:false,mode:1,color:0x28d9e8};
 let state={...defaults},connection={ready:false,status:native?'Not connected':'Browser preview • Bluetooth is available in the Android app',devices:[],submitted:0},presets=[],looks=[],zone=0,page='color',scene=null,locationFocus='all',inputAction=null,toastTimer;
 const clone=value=>JSON.parse(JSON.stringify(value));
 const hex=value=>'#'+value.toString(16).padStart(6,'0').toUpperCase();
@@ -11,6 +12,7 @@ function send(action){
  if(native){window.Native.postMessage(JSON.stringify(action));return;}
  if(action.type==='ready')return;
  if(action.type==='apply'){try{localStorage.setItem('ambient-preview-state',JSON.stringify(state));}catch{}toast('Preview updated • connect from the Android app to control lights');}
+ else if(action.type==='welcome'){try{localStorage.setItem('ambient-preview-welcome',JSON.stringify(welcome));}catch{}toast('Welcome settings saved in browser preview only');}
  else if(['scan','connect','reconnect','forget'].includes(action.type)){toast('Bluetooth is available in the Android head-unit app');}
  else if(action.type==='power')toast('Preview '+(state.power?'on':'off'));
  else if(action.type==='savePreset'){
@@ -23,12 +25,12 @@ function send(action){
 function savePreviewPresets(){try{localStorage.setItem('ambient-preview-presets',JSON.stringify(presets));}catch{}}
 function commit(){send({type:'apply',state:clone(state)});renderConnection();}
 window.onNativeEvent=(type,data)=>{
- if(type==='initial'){state={...defaults,...data.state};presets=data.presets;looks=data.looks;connection=data.connection;render();}
+ if(type==='initial'){welcome=data.welcome||welcome;renderWelcome();state={...defaults,...data.state};presets=data.presets;looks=data.looks;connection=data.connection;render();}
  if(type==='connection'){const wasReady=connection.ready;connection=data;renderConnection();renderDevices();if(!wasReady&&data.ready){$('devices-dialog').close();toast('Controller connected. Apply your look when ready.');}}
  if(type==='presets'){presets=data;renderLooks();}
  if(type==='message')toast(data);
 };
-function setPage(value){page=value;for(const name of ['color','effects','looks']){$('panel-'+name).hidden=name!==value;document.querySelectorAll(`[data-page="${name}"]`).forEach(b=>b.classList.toggle('active',name===value));}$('panel-title').textContent={color:'Color & light',effects:'Lighting in motion',looks:'Make it your own'}[value];}
+function setPage(value){page=value;for(const name of ['color','effects','looks','welcome']){$('panel-'+name).hidden=name!==value;document.querySelectorAll(`[data-page="${name}"]`).forEach(b=>b.classList.toggle('active',name===value));}$('panel-title').textContent={color:'Color & light',effects:'Lighting in motion',looks:'Make it your own',welcome:'Welcome light'}[value];$('apply').firstChild.textContent=value==='welcome'?'Apply welcome settings ':'Apply current look ';}
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>setPage(b.dataset.page));
 document.querySelectorAll('[data-zone]').forEach(b=>b.onclick=()=>{state.linked=b.dataset.zone==='both';if(!state.linked)zone=Number(b.dataset.zone);render();});
 $('zone-card-a').onclick=()=>{zone=0;state.linked=false;setPage('color');render();};
@@ -59,7 +61,7 @@ function renderConnection(){
  $('scan-status').textContent=connection.scanning?'Scanning for 10 seconds…':connection.status;
  $('remembered-controller').hidden=!connection.savedName;$('saved-controller-name').textContent=connection.savedName||'';$('saved-controller-status').textContent=connection.autoReconnect?'Auto-connect is on · reconnects when this app opens.':'Auto-connect paused · tap Reconnect to enable.';$('reconnect').disabled=!!connection.ready||!!connection.connecting;
  $('scan').disabled=!!connection.scanning;$('disconnect').disabled=!connection.ready&&!connection.device;
- $('details-text').textContent=`${native?'Civic Ambient 0.3.2':'Browser preview'}\n${connection.status}\nDevice: ${connection.device||'None'}\nCommands submitted: ${connection.submitted||0}\nLast write: ${connection.lastWrite||'None'}\nLast notification: ${connection.lastNotification||'None'}\n\nService: FFC0 · Write: FFC1 · Notify: FFC2`;
+ $('details-text').textContent=`${native?'Civic Ambient 0.4.0':'Browser preview'}\n${connection.status}\nDevice: ${connection.device||'None'}\nCommands submitted: ${connection.submitted||0}\nLast write: ${connection.lastWrite||'None'}\nLast notification: ${connection.lastNotification||'None'}\n\nService: FFC0 · Write: FFC1 · Notify: FFC2`;
 }
 for(const color of palettes){const b=document.createElement('button');b.className='swatch';b.dataset.color=String(color);b.style.background=hex(color);b.setAttribute('aria-label','Set color '+hex(color));b.onclick=()=>{setColor(color);commit();};$('palette').append(b);}
 for(const [name,value] of rgbEffects){const b=document.createElement('button');b.dataset.effect=String(value);b.textContent=name;b.onclick=()=>{state.flow=false;if(state.linked||zone===0)state.modeA=value;if(state.linked||zone===1)state.modeB=value;render();commit();};$('rgb-effects').append(b);}
@@ -67,9 +69,17 @@ $('brightness').oninput=()=>{const level=Number($('brightness').value);if(state.
 $('speed').oninput=()=>{if(state.flow)state.flowSpeed=Number($('speed').value);else state.speed=Number($('speed').value);$('speed-label').textContent=$('speed').value;};$('speed').onchange=commit;
 $('flow-mode').onchange=()=>{if(!$('flow-mode').value)return;state.flow=true;state.flowMode=Number($('flow-mode').value);state.variant=0;render();commit();};
 $('variant').onchange=()=>{state.variant=Number($('variant').value);commit();};$('direction').onchange=()=>{state.direction=Number($('direction').value);commit();};
-$('power').onclick=()=>{state.power=!state.power;render();send({type:'power',on:state.power});};$('apply').onclick=commit;
+$('power').onclick=()=>{state.power=!state.power;render();send({type:'power',on:state.power});};$('apply').onclick=()=>{if(page==='welcome')send({type:'welcome',settings:clone(welcome)});else commit();};
 function showInput(title,label,value,action){$('input-title').textContent=title;$('input-label').textContent=label;$('input-value').value=value;$('input-error').textContent='';inputAction=action;$('input-dialog').showModal();}
 $('hex-edit').onclick=()=>showInput('Your exact color','RGB hex color, for example #28D9E8',hex(currentColor()),value=>{if(!/^#?[0-9a-f]{6}$/i.test(value))return 'Enter a six-digit RGB hex color.';setColor(parseInt(value.replace('#',''),16));commit();});
+function renderWelcome(){
+ document.querySelectorAll('[data-welcome-enabled]').forEach(button=>{const selected=(button.dataset.welcomeEnabled==='true')===welcome.enabled;button.classList.toggle('active',selected);button.setAttribute('aria-pressed',String(selected));});
+ $('welcome-mode').value=String(welcome.mode);$('welcome-hex').textContent=hex(welcome.color);$('welcome-color-chip').style.background=hex(welcome.color);
+}
+document.querySelectorAll('[data-welcome-enabled]').forEach(button=>button.onclick=()=>{welcome.enabled=button.dataset.welcomeEnabled==='true';renderWelcome();});
+$('welcome-mode').onchange=()=>{welcome.mode=Number($('welcome-mode').value);};
+$('welcome-color-edit').onclick=()=>showInput('Welcome color','RGB hex color for the welcome animation',hex(welcome.color),value=>{if(!/^#?[0-9a-f]{6}$/i.test(value))return 'Enter a six-digit RGB hex color.';welcome.color=parseInt(value.replace('#',''),16);renderWelcome();});
+$('welcome-copy-color').onclick=()=>{welcome.color=state.colorA;renderWelcome();};
 $('save-look').onclick=()=>showInput('Save this atmosphere','Name your look','',value=>{if(!value||value.length>32)return 'Use a name between 1 and 32 characters.';send({type:'savePreset',name:value,state:clone(state)});});
 $('input-form').onsubmit=e=>{e.preventDefault();const error=inputAction?.($('input-value').value.trim());if(error){$('input-error').textContent=error;return;}$('input-dialog').close();};
 function lookButton(look,custom){const button=document.createElement('button');button.className='look';const gradient=document.createElement('span');gradient.className='look-gradient';gradient.style.background=`linear-gradient(110deg,${hex(look.state.colorA)},${hex(look.state.colorB)})`;const name=document.createElement('span');name.textContent=look.name;button.append(gradient,name);button.onclick=()=>{state={...defaults,...clone(look.state)};render();$('look-caption').textContent=look.name+' · your selected atmosphere';commit();};return button;}
@@ -103,8 +113,9 @@ $('view-car').onclick=()=>{scene?.setView('exterior');$('view-car').classList.ad
 const locationCaptions={all:'Preview locations · controls adjust the two groups below.',dash:'Dash line · strip group preview.',doors:'Door lines · strip group preview.',handles:'Door handles · accent group preview.',storage:'Door storage pockets · accent group preview.',footwells:'Front & rear footwells · accent group preview.'};
 document.querySelectorAll('[data-location]').forEach(button=>button.onclick=()=>{locationFocus=button.dataset.location;if($('view-car').classList.contains('selected')){$('view-car').classList.remove('selected');$('view-cabin').classList.add('selected');}scene?.setFocus(locationFocus);$('location-caption').textContent=locationCaptions[locationFocus];document.querySelectorAll('[data-location]').forEach(b=>{b.classList.toggle('active',b===button);b.setAttribute('aria-pressed',String(b===button));});});
 if(!native){
+ try{const draft=JSON.parse(localStorage.getItem('ambient-preview-welcome')||'null');if(draft&&typeof draft.enabled==='boolean'&&Number.isInteger(draft.mode)&&draft.mode>=1&&draft.mode<=4&&Number.isInteger(draft.color)&&draft.color>=0&&draft.color<=0xffffff)welcome=draft;}catch{}
  try{state={...defaults,...JSON.parse(localStorage.getItem('ambient-preview-state')||'{}')};presets=JSON.parse(localStorage.getItem('ambient-preview-presets')||'[]');}catch{}
  const names=['Glacier','Violet hour','Ember','Ocean','Rose','Clean white'],colors=[[0x28d9e8,0x3978ff],[0x9755ff,0xf05ca8],[0xff7a30,0xffbd69],[0x126bff,0x28d9e8],[0xff4c84,0xff97b2],[0xffead2,0xffead2]];looks=names.map((name,i)=>({name,state:{...defaults,colorA:colors[i][0],colorB:colors[i][1],linked:false}}));
 }
-render();send({type:'ready'});
+renderWelcome();render();send({type:'ready'});
 import('./scene.js').then(async module=>{scene=await module.createScene($('scene'));scene.update(state);scene.setFocus(locationFocus);scene.setView($('view-car').classList.contains('selected')?'exterior':$('view-plan').classList.contains('selected')?'plan':'cabin');}).catch(error=>{$('scene-fallback').hidden=false;console.warn('3D preview unavailable',error);});

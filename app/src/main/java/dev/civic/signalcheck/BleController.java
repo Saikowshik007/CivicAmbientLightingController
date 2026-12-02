@@ -35,7 +35,7 @@ final class BleController implements AutoCloseable {
     private BluetoothLeScanner scanner;
     private ScanCallback scan;
     private final LinkedHashMap<String,JSONObject> devices=new LinkedHashMap<>();
-    private final ArrayDeque<byte[]> queue=new ArrayDeque<>();
+    private final ArrayDeque<byte[]> queue=new ArrayDeque<>(),configurationQueue=new ArrayDeque<>();
     private boolean ready,closed,pumping;
     private String status="Connect your lighting controller",device="",lastWrite="",lastNotification="";
     private int submitted,busyRetries;
@@ -141,12 +141,18 @@ final class BleController implements AutoCloseable {
         prefs.edit().putString("controllerAddress",savedAddress).putString("controllerName",savedName).putBoolean("controllerAutoReconnect",true).apply();status="Connected • ready";queue.add(AmbientProtocol.connected());queue.add(AmbientProtocol.requestEffects());pump();emit();}
     boolean apply(LightingState state){if(!ready||closed){status="Connect a matching controller to apply this look";emit();return false;}queue.clear();busyRetries=0;for(byte[] bytes:state.commands())queue.add(bytes.clone());if(!pumping)pump();return true;}
     boolean power(boolean on){if(!ready)return false;queue.clear();queue.add(AmbientProtocol.power(on));if(!pumping)pump();return true;}
+    boolean welcome(WelcomeSettings settings){
+        List<byte[]> commands=settings.commands();
+        if(!ready||closed)return false;
+        configurationQueue.clear();for(byte[] bytes:commands)configurationQueue.add(bytes.clone());
+        if(!pumping)pump();return true;
+    }
     private void pump(){
-        pumping=false;if(!ready||gatt==null||write==null||queue.isEmpty()||closed)return;
-        byte[] bytes=queue.removeFirst();
+        pumping=false;if(!ready||gatt==null||write==null||(queue.isEmpty()&&configurationQueue.isEmpty())||closed)return;
+        ArrayDeque<byte[]> source=configurationQueue.isEmpty()?queue:configurationQueue;byte[] bytes=source.removeFirst();
         try{
             int code=gatt.writeCharacteristic(write,bytes,BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE);
-            if(code==BluetoothStatusCodes.ERROR_GATT_WRITE_REQUEST_BUSY && busyRetries++<3){queue.addFirst(bytes);pumping=true;main.postDelayed(pumpTask,200);return;}
+            if(code==BluetoothStatusCodes.ERROR_GATT_WRITE_REQUEST_BUSY && busyRetries++<3){source.addFirst(bytes);pumping=true;main.postDelayed(pumpTask,200);return;}
             if(code!=BluetoothStatusCodes.SUCCESS){fail("Bluetooth did not accept the command ("+code+")");return;}
             busyRetries=0;
             submitted++;lastWrite=AmbientProtocol.hex(bytes);pumping=true;emit();main.postDelayed(pumpTask,160);
@@ -154,6 +160,6 @@ final class BleController implements AutoCloseable {
     }
     void disconnect(){cancelRetry();reconnect.disable();autoReconnect=false;prefs.edit().putBoolean("controllerAutoReconnect",false).apply();stopScan();release();device="";status="Disconnected • auto-connect paused";emit();}
     private void fail(String message){release();status=message;emit();scheduleReconnect();}
-    private void release(){ready=false;write=null;queue.clear();pumping=false;busyRetries=0;main.removeCallbacks(pumpTask);main.removeCallbacks(connectTimeout);main.removeCallbacks(stableTask);BluetoothGatt old=gatt;gatt=null;if(old!=null){try{old.disconnect();}catch(RuntimeException ignored){}try{old.close();}catch(RuntimeException ignored){}}}
+    private void release(){ready=false;write=null;queue.clear();configurationQueue.clear();pumping=false;busyRetries=0;main.removeCallbacks(pumpTask);main.removeCallbacks(connectTimeout);main.removeCallbacks(stableTask);BluetoothGatt old=gatt;gatt=null;if(old!=null){try{old.disconnect();}catch(RuntimeException ignored){}try{old.close();}catch(RuntimeException ignored){}}}
     @Override public void close(){active=false;closed=true;reconnect.suspend();cancelRetry();stopScan();release();main.removeCallbacksAndMessages(null);if(receiverRegistered){try{context.unregisterReceiver(bluetoothState);}catch(RuntimeException ignored){}receiverRegistered=false;}}
 }

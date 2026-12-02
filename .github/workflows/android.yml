@@ -18,9 +18,10 @@ jobs:
         run: |
           mkdir -p build/protocol-tests
           curl --fail --location https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o build/protocol-tests/json.jar
-          javac -encoding UTF-8 -cp build/protocol-tests/json.jar -d build/protocol-tests app/src/main/java/dev/civic/signalcheck/AmbientProtocol.java app/src/main/java/dev/civic/signalcheck/LightingState.java tests/ProtocolTest.java app/src/main/java/dev/civic/signalcheck/ReconnectPolicy.java tests/ReconnectPolicyTest.java
+          javac -encoding UTF-8 -cp build/protocol-tests/json.jar -d build/protocol-tests app/src/main/java/dev/civic/signalcheck/AmbientProtocol.java app/src/main/java/dev/civic/signalcheck/LightingState.java tests/ProtocolTest.java app/src/main/java/dev/civic/signalcheck/ReconnectPolicy.java tests/ReconnectPolicyTest.java app/src/main/java/dev/civic/signalcheck/WelcomeSettings.java tests/WelcomeSettingsTest.java
           java -cp build/protocol-tests/json.jar:build/protocol-tests dev.civic.signalcheck.ProtocolTest build/protocol-tests/vectors.json
           java -cp build/protocol-tests dev.civic.signalcheck.ReconnectPolicyTest
+          java -cp build/protocol-tests/json.jar:build/protocol-tests dev.civic.signalcheck.WelcomeSettingsTest
           python3 tests/compare_protocol.py build/protocol-tests/vectors.json
       - uses: actions/upload-artifact@v4
         with:

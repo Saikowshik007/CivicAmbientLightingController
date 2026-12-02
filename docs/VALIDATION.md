@@ -1,4 +1,11 @@
-# Validation — 0.3.0 / version code 8
+# Validation — 0.4.0 / version code 11
+
+## Welcome configuration
+
+- 1,069 welcome checks passed: six fixed vectors traced to the original DEX, 1,024 deterministic RGB/checksum comparisons against the original arithmetic, invalid color/mode boundaries, separate JSON roundtrip, defaults on corrupt storage, and isolation from ordinary preset packets.
+- Existing 25 state checks and 10,515 APK-reference packet comparisons still pass.
+- Browser UI exercised: enable, fourth animation, custom welcome color, normal color change preserving welcome choice, explicit Apply in preview, and reloading the saved preview configuration. No browser errors observed.
+- Triggering and persistence are controller/firmware behavior and remain unverified on the installed kit. No claim of controller acknowledgement or ignition integration is made.
 
 ## Landscape / connection revision
 

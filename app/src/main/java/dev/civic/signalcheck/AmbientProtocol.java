@@ -26,5 +26,8 @@ public final class AmbientProtocol {
     public static byte[] flow(int mode,int variant){range(mode,4,14);range(variant,0,mode==10?1:5);return frame(34,mode|(variant<<4));}
     public static byte[] flowSpeed(int value){range(value,0,5);return frame(35,value);}
     public static byte[] direction(int value){range(value,0,1);return frame(36,value);}
+    public static byte[] welcomeEnabled(boolean enabled){return frame(0x18,1,enabled?1:0);}
+    public static byte[] welcomeMode(int mode){range(mode,1,4);return frame(0x17,0x11,mode,0,0,0);}
+    public static byte[] welcomeColor(int rgb){range(rgb,0,0xffffff);return frame(0x17,0x12,rgb>>16,(rgb>>8)&255,rgb&255,0);}
     public static String hex(byte[] bytes){StringBuilder s=new StringBuilder();for(byte b:bytes)s.append(String.format(Locale.ROOT,"%02X ",b&255));return s.toString().trim();}
 }
